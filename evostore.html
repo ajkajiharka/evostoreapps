@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EVOSTORE — App Store Alternatif</title>
 <style>
-/* (CSS TETAP SAMA SEPERTI SEBELUMNYA, TIDAK ADA YANG DIUBAH) */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 :root{
@@ -34,7 +33,10 @@ input,select,textarea{font-family:inherit}
 img{display:block;max-width:100%}
 svg{display:inline-block;vertical-align:middle;flex-shrink:0}
 
-.file-input-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.file-input-hidden{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
 
 /* welcome */
 .welcome-screen{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
@@ -312,9 +314,6 @@ select option{background:#fff;color:var(--text)}
   .welcome-card h1{font-size:21px}
 }
 </style>
-<!-- SDK FIREBASE -->
-<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -351,7 +350,7 @@ select option{background:#fff;color:var(--text)}
       Mulai Jelajahi
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
     </button>
-    <div class="welcome-footer">EVOSTORE v2.4 · Cloud Sync Edition</div>
+    <div class="welcome-footer">EVOSTORE v2.3 · Liquid Glass + Premium Icons</div>
   </div>
 </div>
 
@@ -400,7 +399,7 @@ select option{background:#fff;color:var(--text)}
   <div class="modal-backdrop" data-close></div>
   <div class="modal-panel login-panel">
     <h2>Masuk sebagai Admin</h2>
-    <p class="login-hint">Password default: <code>admin123</code></p>
+    <p class="login-hint">home adminsitor: <code>DevAzka</code></p>
     <input type="password" id="adminPass" class="input" placeholder="Password" autocomplete="current-password">
     <div class="login-error" id="loginError" hidden></div>
     <div class="modal-actions">
@@ -432,23 +431,6 @@ select option{background:#fff;color:var(--text)}
 <div id="toast" class="toast"></div>
 
 <script>
-/* ==========================================================
-   KONFIGURASI FIREBASE (GANTI DENGAN MILIKMU)
-   ========================================================== */
-const firebaseConfig = {
-  apiKey: "MASUKKAN_API_KEY_KAMU",
-  authDomain: "MASUKKAN_PROJECT_ID.firebaseapp.com",
-  projectId: "MASUKKAN_PROJECT_ID",
-  storageBucket: "MASUKKAN_PROJECT_ID.appspot.com",
-  messagingSenderId: "MASUKKAN_SENDER_ID",
-  appId: "MASUKKAN_APP_ID"
-};
-
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
-const firestoreDb = firebase.firestore();
-const STORE = 'apps';
-
 /* PREMIUM SVG ICONS */
 const ICONS = {
   phone:'<path d="M17 1H7C5.9 1 5 1.9 5 3v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm-5 21c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm5-3H7V4h10v15z"/>',
@@ -483,9 +465,11 @@ function svg(name, size, extra){
 }
 
 /* KONSTANTA */
+const DB_NAME = 'liquidShelfDB_v3';
+const STORE = 'apps';
 const PASS_KEY = 'liquidshelf_admin_pass';
 const DEFAULT_PASS = 'admin123';
-const DEMO_SEEDED_KEY = 'liquidshelf_seeded_cloud_v1';
+const DEMO_SEEDED_KEY = 'liquidshelf_seeded_v4';
 
 const BLOCKED_KEYWORDS = ['judi','slot','togel','casino','kasino','betting','taruhan','gacor','poker','bandar','sbobet','maxwin','jackpot','roulette','lotre','toto','4d','sportsbook','parlay'];
 
@@ -612,46 +596,6 @@ const log = {
   err:  (...a) => console.error('%c[EVO] ERR', 'color:#d93025;font-weight:bold', ...a),
 };
 
-/* ==========================================================
-   DATABASE CLOUD (FIRESTORE) GANTI INDEXEDDB
-   ========================================================== */
-async function dbAll(){
-  try {
-    const snapshot = await firestoreDb.collection(STORE).get();
-    const apps = [];
-    snapshot.forEach(doc => {
-      apps.push({ id: doc.id, ...doc.data() });
-    });
-    return apps;
-  } catch(e){
-    log.err('dbAll gagal:', e);
-    return [];
-  }
-}
-
-async function dbPut(app){
-  try {
-    // Hapus blob APK sebelum menyimpan ke cloud (Firestore tidak mendukung Blob)
-    const appToSave = { ...app };
-    if (appToSave.apkBlob) {
-      delete appToSave.apkBlob;
-    }
-    await firestoreDb.collection(STORE).doc(app.id).set(appToSave);
-  } catch(e){
-    log.err('dbPut gagal:', e);
-    throw e;
-  }
-}
-
-async function dbDel(id){
-  try {
-    await firestoreDb.collection(STORE).doc(id).delete();
-  } catch(e){
-    log.err('dbDel gagal:', e);
-    throw e;
-  }
-}
-
 /* NETWORK TEST */
 function measureLatency(){
   return new Promise(resolve => {
@@ -705,6 +649,71 @@ async function runNetworkTest(){
   btn.disabled = false; btn.textContent = 'Ulangi';
 }
 
+/* INDEXEDDB */
+let _dbPromise = null;
+let _dbFailed = false;
+const _memStore = new Map();
+
+function openDB(){
+  if (_dbPromise) return _dbPromise;
+  _dbPromise = new Promise((resolve, reject) => {
+    try {
+      if (!window.indexedDB){ reject(new Error('IndexedDB tidak didukung')); return; }
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, {keyPath:'id'});
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Gagal buka DB'));
+      req.onblocked = () => reject(new Error('DB blocked'));
+    } catch(e){ reject(e); }
+  });
+  return _dbPromise;
+}
+function withTimeout(promise, ms, label){
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error((label||'Operasi')+' timeout ('+ms+'ms)')), ms);
+    promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+  });
+}
+async function dbAll(){
+  if (_dbFailed) return Array.from(_memStore.values());
+  try {
+    const db = await withTimeout(openDB(), 5000, 'openDB');
+    return await withTimeout(new Promise((resolve, reject) => {
+      const req = db.transaction(STORE,'readonly').objectStore(STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    }), 5000, 'dbAll');
+  } catch(e){ _dbFailed = true; return Array.from(_memStore.values()); }
+}
+async function dbPut(app){
+  if (_dbFailed){ _memStore.set(app.id, app); return; }
+  try {
+    const db = await withTimeout(openDB(), 5000, 'openDB');
+    await withTimeout(new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).put(app);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Tx error'));
+      tx.onabort = () => reject(new Error('Tx aborted'));
+    }), 10000, 'dbPut');
+  } catch(e){ _dbFailed = true; _memStore.set(app.id, app); }
+}
+async function dbDel(id){
+  if (_dbFailed){ _memStore.delete(id); return; }
+  try {
+    const db = await withTimeout(openDB(), 5000, 'openDB');
+    await withTimeout(new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).delete(id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    }), 5000, 'dbDel');
+  } catch(e){ _dbFailed = true; _memStore.delete(id); }
+}
+
 /* SEED */
 function makeIconSVG(pathKey, c1, c2){
   const path = ICONS[pathKey] || ICONS.package;
@@ -730,9 +739,9 @@ function makeShotSVG(label, c1, c2){
 }
 async function seedDemo(){
   try {
-    if (safeLS.get(DEMO_SEEDED_KEY) === 'v1') return;
+    if (safeLS.get(DEMO_SEEDED_KEY) === 'v4') return;
     const existing = await dbAll();
-    if (existing.length > 0){ safeLS.set(DEMO_SEEDED_KEY, 'v1'); return; }
+    if (existing.length > 0){ safeLS.set(DEMO_SEEDED_KEY, 'v4'); return; }
     const now = Date.now(), day = 86400000;
     const demoApps = [
       {id:'demo_aurora', name:'Aurora Player', package:'com.liquid.aurora', developer:'Liquid Labs', category:'Media', version:'2.1.0',
@@ -785,7 +794,7 @@ async function seedDemo(){
         reviews:[]}
     ];
     for (const app of demoApps) await dbPut(app);
-    safeLS.set(DEMO_SEEDED_KEY, 'v1');
+    safeLS.set(DEMO_SEEDED_KEY, 'v4');
   } catch(e){ console.warn('seedDemo gagal:', e); }
 }
 
@@ -1418,15 +1427,14 @@ function buildAdminPanel(){
 
     + '<div class="field full"><label class="field-label">Sumber APK *</label>'
     + '<div class="apk-source">'
-    + '<input type="radio" name="apkSource" value="blob" id="srcBlob"><label for="srcBlob">' + svg('upload',15) + ' Upload File (Lokal)</label>'
-    + '<input type="radio" name="apkSource" value="url" id="srcUrl" checked><label for="srcUrl">' + svg('link',15) + ' URL Eksternal (Disarankan)</label>'
+    + '<input type="radio" name="apkSource" value="blob" id="srcBlob" checked><label for="srcBlob">' + svg('upload',15) + ' Upload File</label>'
+    + '<input type="radio" name="apkSource" value="url" id="srcUrl"><label for="srcUrl">' + svg('link',15) + ' URL Eksternal</label>'
     + '</div>'
-    + '<small style="display:block;margin-bottom:10px;font-size:11.5px;color:var(--danger)">⚠️ Agar APK bisa didownload di perangkat lain, wajib gunakan URL Eksternal (Google Drive/Mediafire/dll).</small>'
-    + '<div id="apkBlobWrap" hidden><label class="file-drop" id="apkDrop" for="apkFile">'
+    + '<div id="apkBlobWrap"><label class="file-drop" id="apkDrop" for="apkFile">'
     + '<input type="file" accept=".apk,application/vnd.android.package-archive" id="apkFile" class="file-input-hidden">'
     + '<span id="apkDropText">' + svg('folder',18) + ' Klik untuk upload file .apk</span>'
     + '</label></div>'
-    + '<div id="apkUrlWrap"><input type="url" class="input" name="apkUrl" placeholder="https://contoh.com/app.apk"></div>'
+    + '<div id="apkUrlWrap" hidden><input type="url" class="input" name="apkUrl" placeholder="https://example.com/app.apk"></div>'
     + '</div></div>'
     + '<div class="modal-actions">'
     + '<button type="button" class="btn btn-ghost" data-close>Batal</button>'
@@ -1519,7 +1527,7 @@ function wireAdminPanel(){
         setStatus('Gagal proses ikon: ' + (err.message||err), 'error');
         toast('Gagal proses ikon', 'error');
       } finally {
-        e.target.value = '';
+        e.target.value = ''; // Reset setelah selesai
       }
     });
   }
@@ -1551,6 +1559,7 @@ function wireAdminPanel(){
       const img = document.createElement('img');
       img.src = dataURL;
       img.className = 'wide';
+      img.onerror = () => console.error('[EVO] Preview img gagal dirender');
       
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1579,9 +1588,12 @@ function wireAdminPanel(){
     
     for (const f of files){
       try {
+        // JANGAN cek f.type.startsWith('image/')
+        // Android sering mengosongkan f.type. Biarkan FileReader yang mencoba membaca.
         const d = await fileToCompressedDataURL(f, 480);
         shotsDataURLs.push(d);
         added++;
+        console.log('[EVO] Screenshot OK:', f.name, '->', d.length, 'chars');
       } catch(err){
         console.error('[EVO] Screenshot gagal:', f.name, err);
         failed++;
@@ -1591,19 +1603,25 @@ function wireAdminPanel(){
     renderShotPreviews();
     updateShotState();
     
-    if (added > 0) toast(added + ' screenshot ditambahkan', 'success');
-    if (failed > 0) toast(failed + ' gambar gagal diproses', 'error');
+    if (added > 0) {
+      toast(added + ' screenshot ditambahkan', 'success');
+    }
+    if (failed > 0) {
+      toast(failed + ' gambar gagal diproses (format tidak didukung)', 'error');
+    }
   };
 
   if (shotInput){
     shotInput.addEventListener('change', async e => {
       const files = Array.from(e.target.files || []);
+      // Proses dulu, JANGAN reset value di sini. Reset setelah proses selesai.
       await processShotFiles(files);
-      e.target.value = '';
+      e.target.value = ''; // Reset agar bisa pilih file yang sama lagi
     });
   }
 
   if (shotDrop){
+    // Drag and drop support
     shotDrop.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1661,7 +1679,7 @@ function wireAdminPanel(){
     };
     try {
       const fd = new FormData(form);
-      const srcType = fd.get('apkSource') || 'url';
+      const srcType = fd.get('apkSource') || 'blob';
       const name = String(fd.get('name')||'').trim();
       const pkg = String(fd.get('package')||'').trim();
       const dev = String(fd.get('developer')||'').trim();
@@ -1702,11 +1720,12 @@ function wireAdminPanel(){
       }
 
       setBtnState('Menyimpan...', true);
-      setStatus('Menyimpan aplikasi ke Cloud...', 'info');
+      setStatus('Menyimpan aplikasi...', 'info');
 
       let apkToStore = null;
       if (srcType === 'blob' && apkBlob){
-        apkToStore = apkBlob; // Tetap disimpan di memori untuk sesi ini
+        try { apkToStore = new Blob([apkBlob], {type:'application/vnd.android.package-archive'}); }
+        catch(e){ apkToStore = apkBlob; }
       }
 
       let releaseTime = null;
